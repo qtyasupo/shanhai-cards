@@ -1,0 +1,8 @@
+# Build outputs & OS files
+*.zip
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+.env
+.env.*

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>山海鎏金录 · 3D全息神兽卡</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <!-- TOP-LEVEL GOLDEN COMET FX CANVAS (FLIES INTO BOTTOM CODEX TAB) -->
+  <canvas id="cometCanvas" aria-hidden="true"></canvas>
+
+  <!-- DRAMATIC GOLD REVERSAL OVERLAY -->
+  <div id="reversalOverlay" class="reversal-overlay" aria-hidden="true">
+    <div class="reversal-title serif">✦ 烛龙睁目 · 金光逆转 ✦</div>
+    <div id="reversalSubText" class="reversal-sub">冷蓝碎裂 · 高阶神兽降临</div>
+  </div>
+
+  <div class="app-shell">
+    <!-- MINIMAL TOP BAR (STRICTLY BELOW XHS NATIVE BACK & SHARE BUTTONS) -->
+    <header class="top-bar">
+      <div class="brand-min">
+        <span class="brand-name serif">山海鎏金录</span>
+        <span id="brandRank" class="brand-rank">· 初入山海</span>
+      </div>
+      <div class="top-right-pills">
+        <button id="btnTicketSupply" class="mini-pill" type="button">
+          灵签 <span id="valTickets" style="margin-left:3px;">5</span><span class="pill-plus">+</span>
+        </button>
+        <button id="btnGyroToggle" class="mini-pill subtle" type="button" aria-label="切换体感">
+          <span class="pill-dot"></span><span id="gyroLabel">体感</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN STAGE -->
+    <main class="stage-main">
+      <!-- VIEW 1: DARK STUDIO 3D TAROT ALTAR (INTRO -> SUMMON TALISMAN -> CLAIM -> HUB SHOWCASE) -->
+      <section id="viewAltar" class="view-pane altar-pane is-active" aria-label="山海灵阁">
+        <div id="studioViewport" class="studio-viewport" role="button" tabindex="0" aria-label="3D全息神兽卡舞台，滑动可倾斜赏金属卡边与星象箔光，轻触翻转">
+          <canvas id="studioBgCanvas" class="studio-canvas"></canvas>
+          <canvas id="cardWebGLCanvas" class="studio-canvas"></canvas>
+          <div id="webglFallback" class="webgl-fallback is-hidden">
+            <img id="fallbackArtImg" src="./img/card_back.jpg" alt="山海经神兽">
+          </div>
+          <canvas id="studioFgCanvas" class="studio-canvas"></canvas>
+
+          <!-- CLAIM CELEBRATION BANNER (Visible during claim beat) -->
+          <div id="claimBanner" class="claim-banner serif is-hidden">✦ 新收录 · 山海神兽现世 ✦</div>
+
+          <!-- POST-CLAIM GUIDED CONTINUE STAGE (收好后星阁续缘引导，点击立即继续画符) -->
+          <div id="readyGuide" class="ready-guide is-hidden">
+            <div class="ready-card-box">
+              <div id="readyCheckPill" class="ready-check-pill">✦ 已录入山海图鉴 ✦</div>
+              <div id="readyTitle" class="ready-title serif">「应龙」已入藏</div>
+              <div id="readySub" class="ready-sub">再收录 1 只即可晋升「寻灵画师」</div>
+              <div class="ready-progress-wrap">
+                <div class="ready-progress-head">
+                  <span>山海廿兽收集度</span>
+                  <span id="readyProgressLabel">1 / 20</span>
+                </div>
+                <div class="ready-progress-track">
+                  <div id="readyProgressFill" class="ready-progress-fill"></div>
+                </div>
+              </div>
+              <button id="btnReadyContinueDraw" class="btn-ready-draw serif" type="button">✦ 继续画符唤灵 ✦</button>
+              <div class="ready-secondary-row">
+                <button id="btnReadyGoCodex" class="btn-ready-ghost" type="button">去图鉴细赏</button>
+                <button id="btnReadyThree" class="btn-ready-ghost" type="button">三连祈福 (3签)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ONMYOJI-STYLE GOLDEN TALISMAN DRAWING LAYER -->
+          <div id="talismanLayer" class="talisman-layer is-hidden">
+            <div class="talisman-slip">
+              <div id="talismanTopTag" class="talisman-tag-top serif">星阁灵符 · 免费首唤</div>
+              <div class="talisman-inner-frame"></div>
+              <div id="talismanWatermark" class="talisman-watermark">
+                <div class="talisman-wm-title serif">以指为笔 · 绘山海符</div>
+                <div class="talisman-wm-sub">玄学提示：写个「欧」「暴富」<br>或画颗爱心、狐狸试试手气</div>
+              </div>
+              <canvas id="talismanCanvas" class="talisman-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- FIRST-VISIT SERENE OPENING CURTAIN (Zero abrupt shock!) -->
+          <div id="introVeil" class="intro-veil">
+            <div class="intro-seal serif">山</div>
+            <div class="intro-title serif">山海鎏金录</div>
+            <div class="intro-poem serif">
+              大荒之中，神兽司昼夜、踏祥云。<br>
+              请步入暗室星阁，以指尖绘一道鎏金灵符，<br>
+              唤醒独属于你的本命守护神兽。
+            </div>
+            <div class="intro-divider"></div>
+            <div class="intro-hint">✦ 3D 实体金属厚卡 · 陀螺仪随动星象箔光 ✦</div>
+            <button id="btnIntroEnter" class="btn-intro-enter serif" type="button">踏入大荒 · 画符结缘</button>
+          </div>
+        </div>
+
+        <!-- Calm Museum Caption & Single Context-Aware Action Row -->
+        <div id="altarFooter" class="altar-footer">
+          <div class="caption-block">
+            <div class="caption-title-row">
+              <span id="capRarityChip" class="rarity-chip is-hidden">SP · 秘藏</span>
+              <span id="capTitle" class="caption-title serif">我的山海灵阁</span>
+              <span id="capDestinyTag" class="destiny-tag is-hidden">本命</span>
+            </div>
+            <div id="capSub" class="caption-sub">轻晃手机或指尖划屏，细赏金属卡边与星象箔光</div>
+          </div>
+
+          <!-- MODE A: HUB SHOWCASE ACTION ROW (我的灵阁展台) -->
+          <div id="hubActionRow" class="action-row">
+            <button id="btnEnterSummon" class="btn-act-primary" type="button">
+              <span id="enterSummonTitle" class="act-main serif">前往星阁画符</span>
+              <span id="enterSummonSub" class="act-sub">1 灵签 · 亲手绘金符唤兽</span>
+            </button>
+            <button id="btnDrawThree" class="btn-act-secondary" type="button">
+              <span class="act-main serif">三连祈福</span>
+              <span class="act-sub">3 灵签 · 易出金</span>
+            </button>
+            <button id="btnLoreInspect" class="btn-act-icon" type="button">
+              <span style="font-size:14px;">卷</span>
+              <span>考据</span>
+            </button>
+          </div>
+
+          <!-- MODE B: TALISMAN SUMMON ACTION ROW (星阁画符唤灵台) -->
+          <div id="summonActionRow" class="action-row is-hidden">
+            <button id="btnTalismanClear" class="btn-act-icon" type="button" style="margin-left:0;margin-right:9px;">
+              <span style="font-size:13px;">清</span>
+              <span>重写</span>
+            </button>
+            <button id="btnTalismanIgnite" class="btn-act-primary" type="button">
+              <span id="igniteBtnTitle" class="act-main serif">燃符唤灵</span>
+              <span id="igniteBtnSub" class="act-sub">画完点此 · 或一笔自动燃符</span>
+            </button>
+            <button id="btnTalismanBack" class="btn-act-icon" type="button">
+              <span style="font-size:13px;">退</span>
+              <span id="talismanBackLabel">回展台</span>
+            </button>
+          </div>
+
+          <!-- MODE C: CLAIM ACTION ROW (抽卡结缘定格 · 收入山海图鉴) -->
+          <div id="claimActionRow" class="action-row is-hidden">
+            <button id="btnClaimCard" class="btn-act-primary" type="button" style="flex:1.65;">
+              <span id="claimBtnTitle" class="act-main serif">✦ 收入山海图鉴 ✦</span>
+              <span id="claimBtnSub" class="act-sub">点此缔结收藏并录入图鉴</span>
+            </button>
+            <button id="btnClaimShare" class="btn-act-secondary" type="button" style="flex:0.85;">
+              <span class="act-main serif">直接晒卡</span>
+              <span class="act-sub">生成战报</span>
+            </button>
+          </div>
+
+          <div id="whisperMeta" class="whisper-meta">
+            <span id="whisperText">山海常驻池 · 首抽免费且必出 SR 以上神兽</span>
+            <button id="btnWhisperPool" class="whisper-link" type="button">切换秘境</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CODEX (山海图鉴) -->
+      <section id="viewCodex" class="view-pane padded-pane" aria-label="山海图鉴">
+        <div class="section-head">
+          <div class="section-title serif">山海神兽图鉴</div>
+          <div id="codexProgressText" class="section-sub">已收录 0/20 · 灵韵 0</div>
+        </div>
+
+        <div id="codexFilters" class="filter-row">
+          <button id="filterAllBtn" class="filter-chip is-active" type="button" data-filter="ALL">全部 (20)</button>
+          <button id="filterUnownedBtn" class="filter-chip" type="button" data-filter="UNOWNED">未收录</button>
+          <button class="filter-chip" type="button" data-filter="SP">SP 秘藏</button>
+          <button class="filter-chip" type="button" data-filter="SSR">SSR 镇世</button>
+          <button class="filter-chip" type="button" data-filter="SR">SR 瑞兽</button>
+          <button class="filter-chip" type="button" data-filter="R">R 灵萌</button>
+        </div>
+
+        <div id="codexGrid" class="codex-grid"></div>
+      </section>
+
+      <!-- VIEW 3: SECRET REALM (天命秘境 · 关注涨粉) -->
+      <section id="viewRealm" class="view-pane padded-pane" aria-label="天命秘境">
+        <div class="realm-card">
+          <span class="realm-badge">天命秘境 · 四象扩充版</span>
+          <div class="realm-title serif">关注解锁 · SP 神兽爆率 ×3</div>
+          <div class="realm-desc">
+            关注作者成为「山海藏家」，立即开启天命秘境卡池，解锁四大镇馆 SP 异画神兽超高结缘概率与「烛龙金光逆转」加持。
+          </div>
+
+          <div class="realm-perks">
+            <div class="perk-line">✦ 解锁「天命秘境」：SP 烛龙 / 九色鹿 / 白虎 / 玄武爆率 ×3</div>
+            <div class="perk-line">✦ 首次关注立赠 5 枚灵签 + 专属「天命藏家」战报认证</div>
+            <div class="perk-line">✦ 秘境 8 抽必得 SP 传世秘藏，集齐 20 兽图鉴快人一步</div>
+          </div>
+
+          <div class="realm-sp-row">
+            <button id="btnPreviewZhulong" class="sp-preview-box" type="button">
+              <div class="ratio-3x4">
+                <img class="card-art-img" src="./img/sp_zhulong.jpg" alt="SP烛龙预览">
+              </div>
+              <div class="sp-preview-foot serif">
+                SP · 烛龙
+                <div class="sp-preview-sub">3D 暗室实景试赏</div>
+              </div>
+            </button>
+
+            <button id="btnPreviewJiuselu" class="sp-preview-box" type="button">
+              <div class="ratio-3x4">
+                <img class="card-art-img" src="./img/sp_jiuselu.jpg" alt="SP九色鹿预览">
+              </div>
+              <div class="sp-preview-foot serif">
+                SP · 九色鹿
+                <div class="sp-preview-sub">3D 暗室实景试赏</div>
+              </div>
+            </button>
+
+            <button id="btnPreviewBaihu" class="sp-preview-box" type="button">
+              <div class="ratio-3x4">
+                <img class="card-art-img" src="./img/sp_baihu.jpg" alt="SP监兵白虎预览">
+              </div>
+              <div class="sp-preview-foot serif">
+                SP · 监兵白虎
+                <div class="sp-preview-sub">新登场 · 3D 试赏</div>
+              </div>
+            </button>
+
+            <button id="btnPreviewXuanwu" class="sp-preview-box" type="button">
+              <div class="ratio-3x4">
+                <img class="card-art-img" src="./img/sp_xuanwu.jpg" alt="SP执明玄武预览">
+              </div>
+              <div class="sp-preview-foot serif">
+                SP · 执明玄武
+                <div class="sp-preview-sub">新登场 · 3D 试赏</div>
+              </div>
+            </button>
+          </div>
+
+          <button id="btnFollowUnlock" class="btn-gold-full" type="button">关注作者 · 立即解锁秘境（赠 5 签）</button>
+          <button id="btnSwitchPoolInRealm" class="btn-ghost-full" type="button">先回灵阁展台</button>
+        </div>
+
+        <!-- §3.19 合规随喜赞赏入口：仅客户端 9.53.3+ 且 rewardAuthor 可用时自动展示 -->
+        <div id="rewardCard" class="reward-card is-hidden">
+          <div style="min-width:0;">
+            <div class="reward-title serif">随喜香火 · 支持国风画师</div>
+            <div class="reward-sub">喜欢这套 3D 鎏金神兽？随喜支持下一弹敦煌/百妖卡池</div>
+          </div>
+          <button id="btnRewardAuthor" class="btn-reward" type="button">随喜赞赏</button>
+        </div>
+      </section>
+
+      <!-- VIEW 4: POSTER / BATTLE REPORT -->
+      <section id="viewPoster" class="view-pane padded-pane" aria-label="欧气战报">
+        <div class="section-head">
+          <div class="section-title serif">欧气战报 &amp; 鎏金签</div>
+          <button id="btnSharePoster" class="mini-pill" type="button">分享好友</button>
+        </div>
+
+        <div class="poster-mode-bar">
+          <button id="btnModeReport" class="poster-mode-btn is-active" type="button">欧气挑战战报 (PK推荐)</button>
+          <button id="btnModeCard" class="poster-mode-btn" type="button">鎏金单卡典籍签</button>
+        </div>
+
+        <div id="posterCardPicker" class="poster-card-picker is-hidden"></div>
+
+        <div class="poster-preview-stage">
+          <img id="posterPreviewImg" class="poster-preview-img" alt="山海鎏金录海报预览">
+        </div>
+
+        <div class="poster-actions">
+          <button id="btnSavePoster" class="poster-btn poster-btn-ghost" type="button">存相册</button>
+          <button id="btnCommentPK" class="poster-btn poster-btn-gold" type="button">晒评论区 PK</button>
+          <button id="btnPostNote" class="poster-btn poster-btn-cinnabar" type="button">发笔记晒卡</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ULTRA-CLEAN BOTTOM DOCK -->
+    <nav class="bottom-dock" aria-label="主导航">
+      <button id="tabAltar" class="dock-tab is-active" type="button" data-view="altar">
+        <span class="dock-icon">✦</span>
+        <span class="dock-label">灵阁</span>
+      </button>
+      <button id="tabCodex" class="dock-tab" type="button" data-view="codex">
+        <span class="dock-icon">❖</span>
+        <span id="tabCodexLabel" class="dock-label">图鉴 0/20</span>
+      </button>
+      <button id="tabRealm" class="dock-tab" type="button" data-view="realm">
+        <span class="dock-icon">◈</span>
+        <span class="dock-label">秘境</span>
+        <span id="realmDockDot" class="dock-dot"></span>
+      </button>
+      <button id="tabPoster" class="dock-tab" type="button" data-view="poster">
+        <span class="dock-icon">✧</span>
+        <span class="dock-label">战报</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1: 灵签补给抽屉 -->
+  <div id="supplyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="supplyTitle">
+    <div class="modal-panel">
+      <button id="btnCloseSupply" class="modal-close" type="button" aria-label="关闭">×</button>
+      <div id="supplyTitle" class="modal-title serif">灵签补给 · 山海机缘</div>
+      <div id="supplySpiritInfo" class="section-sub" style="margin-bottom:12px;">当前灵签 5 枚 · 灵韵 0</div>
+
+      <div class="supply-list">
+        <button id="btnSupplyDaily" class="supply-row" type="button">
+          <div class="supply-info">
+            <div class="supply-name serif">每日祈福领签</div>
+            <div id="supplyDailySub" class="supply-desc">每日首次签到立得 +3 灵签</div>
+          </div>
+          <span id="supplyDailyBadge" class="supply-action">领取 +3</span>
+        </button>
+
+        <button id="btnSupplyQuiz" class="supply-row" type="button">
+          <div class="supply-info">
+            <div class="supply-name serif">白泽考校 · 山海经趣题</div>
+            <div class="supply-desc">答对 1 题立赠 +2 灵签 &amp; 下抽 SR+ 赐福</div>
+          </div>
+          <span class="supply-action">答题 +2</span>
+        </button>
+
+        <button id="btnSupplyRefill" class="supply-row" type="button">
+          <div class="supply-info">
+            <div class="supply-name serif">观星聚灵补签</div>
+            <div class="supply-desc">灵签不足时可免费观星补充，永不卡关</div>
+          </div>
+          <span class="supply-action">免费 +3</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: 典籍考据弹窗 -->
+  <div id="loreModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="loreModalTitle">
+    <div class="modal-panel">
+      <button id="btnCloseLore" class="modal-close" type="button" aria-label="关闭">×</button>
+      <div id="loreModalTitle" class="modal-title serif">山海典籍考据</div>
+      <div id="loreModalBody" class="lore-box"></div>
+      <div class="poster-actions" style="width:100%;margin-top:12px;">
+        <button id="btnLoreFlipBack" class="poster-btn poster-btn-ghost" type="button">翻看青铜卡背</button>
+        <button id="btnLorePrimary" class="poster-btn poster-btn-gold" type="button">生成此卡海报</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: 3-DRAW MULTI REVEAL -->
+  <div id="multiModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="multiTitle">
+    <div class="modal-panel">
+      <button id="btnCloseMulti" class="modal-close" type="button" aria-label="关闭">×</button>
+      <div id="multiTitle" class="modal-title serif">三连祈福结果</div>
+      <div class="section-sub" style="margin-bottom:6px;">点选任意神兽在 3D 摄影棚中细赏流光</div>
+      <div id="multiGrid" class="multi-grid"></div>
+      <button id="btnMultiConfirm" class="btn-gold-full" type="button" style="margin-top:4px;height:40px;">✦ 全部收入图鉴 ✦</button>
+    </div>
+  </div>
+
+  <!-- MODAL 4: 白泽考校 · 山海经趣题奇遇 -->
+  <div id="quizModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+    <div class="modal-panel">
+      <button id="btnCloseQuiz" class="modal-close" type="button" aria-label="关闭">×</button>
+      <span class="event-badge">✦ 山海奇遇 · 白泽考校</span>
+      <div id="quizTitle" class="modal-title serif">答对立赠 +2 灵签 &amp; SR+ 赐福</div>
+      <div id="quizQuestion" class="quiz-question"></div>
+      <div id="quizOptions" class="quiz-options"></div>
+      <div id="quizNote" class="quiz-note is-hidden"></div>
+      <button id="btnQuizDone" class="btn-gold-full is-hidden" type="button" style="height:40px;margin-top:10px;">收下赐福，继续寻灵</button>
+    </div>
+  </div>
+
+  <!-- MODAL 5: 非酋救赎 · 瑞兽怜惜彩蛋 -->
+  <div id="mercyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mercyTitle">
+    <div class="modal-panel">
+      <button id="btnCloseMercy" class="modal-close" type="button" aria-label="关闭">×</button>
+      <span class="event-badge warm">✦ 突发奇遇 · 非酋救赎</span>
+      <div id="mercyTitle" class="modal-title serif">青丘灵兽连夜送来救济签！</div>
+      <div id="mercyDesc" class="quiz-question" style="text-align:center;"></div>
+      <button id="btnMercyClaim" class="btn-gold-full" type="button" style="height:42px;margin-top:4px;">笑纳 +2 灵签 · 下抽加欧！</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/cards-data.js"></script>
+  <script src="./js/xhs-bridge.js"></script>
+  <script src="./js/tarot-webgl.js"></script>
+  <script src="./js/talisman.js"></script>
+  <script src="./js/poster.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
